@@ -106,6 +106,14 @@ class Config(object):
         FileExistsError
             If the specified folder already contains a file named `filename`.
         """
+        # MODIFIED 2026-12-08: Helper function to enable hh:mm:ss to be dumped when required
+        # Format dates, preserving times only when non-midnight
+        def format_date(val):
+            if val == val.normalize():
+                return val.strftime("%d/%m/%Y")
+            else:
+                return val.strftime("%d/%m/%Y %H:%M:%S")
+
         yml_path = folder / filename
         if not yml_path.exists():
             with yml_path.open('w') as fp:
@@ -120,15 +128,18 @@ class Config(object):
                         else:
                             temp_cfg[key] = str(val)
                     elif key.endswith('_date'):
+                        # MODIFIED 2026-12-08: formats changed to include hour, minute, second when dumping config yml file
                         if isinstance(val, list):
-                            temp_list = []
-                            for elem in val:
-                                temp_list.append(elem.strftime(format="%d/%m/%Y"))
-                            temp_cfg[key] = temp_list
+                            #temp_list = []
+                            #for elem in val:
+                                #temp_list.append(elem.strftime(format="%d/%m/%Y %H:%M:%S"))
+                            #temp_cfg[key] = temp_list
+                            temp_cfg[key] = [format_date(elem) for elem in val]
                         else:
                             # Ignore None's due to e.g. using a per_basin_period_file
                             if isinstance(val, pd.Timestamp):
-                                temp_cfg[key] = val.strftime(format="%d/%m/%Y")
+                                #temp_cfg[key] = val.strftime(format="%d/%m/%Y %H:%M:%S")
+                                temp_cfg[key] = format_date(val)
                     else:
                         temp_cfg[key] = val
 
@@ -219,14 +230,15 @@ class Config(object):
                     cfg[key] = None
 
             # convert Dates to pandas Datetime indexs
+            # MODIFIED 2026-12-08: formats modified to allow reading of non-midnight aligned data
             elif key.endswith('_date'):
                 if isinstance(val, list):
                     temp_list = []
                     for elem in val:
-                        temp_list.append(pd.to_datetime(elem, format='%d/%m/%Y'))
+                        temp_list.append(pd.to_datetime(elem, format='mixed', dayfirst=True))
                     cfg[key] = temp_list
                 else:
-                    cfg[key] = pd.to_datetime(val, format='%d/%m/%Y')
+                    cfg[key] = pd.to_datetime(val, format='mixed', dayfirst=True)
 
             else:
                 pass

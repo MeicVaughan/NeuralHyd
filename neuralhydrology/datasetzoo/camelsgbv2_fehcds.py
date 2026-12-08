@@ -128,7 +128,15 @@ class CamelsGBv2_FEHCDs(BaseDataset):
 
 
 def load_camels_gb_v2_timeseries(data_dir: Path, basin: str) -> pd.DataFrame:
-    """Load the DAILY time series data for one basin of the CAMELS GB v2 data set.
+    """Load the DAILY time series data for one basin of the CAMELS GB v2 data set. 
+
+    IMPLEMENTED - but the rest of neural hydrology isn't yet fully compatible
+    And adjust the datetime index values so that they represent the end of the averaging period over
+    which they've been calculated so that they are consistent with the hourly data. The adjustment is
+    based on the understanding that the averaging period runs from 09:00 Day 1 to 08:59 Day 2 with the
+    index date being assigned to Day 1 (without a time component). As this is interpretted as 00:00 on
+    Day 1, 1 day and 9 hours need to be added to the recorded datetime index. The hourly values are
+    understood to be averages calculated over the hour preciding the timestamp.
 
     Parameters
     ----------
@@ -156,6 +164,7 @@ def load_camels_gb_v2_timeseries(data_dir: Path, basin: str) -> pd.DataFrame:
 
     df = pd.read_csv(file_path, sep=',', header=0, dtype={'date': str})
     df["date"] = pd.to_datetime(df["date"], format="%Y-%m-%d")
+    df["date"] = df["date"] + pd.Timedelta(days=1, hours=9)
     df = df.set_index("date")
 
     return df
